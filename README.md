@@ -170,20 +170,40 @@ No findings found.
 - If an individual check fails in a region due to an AWS `ClientError` (for example, missing permissions or an inaccessible region), `aws-audit` logs a warning and continues running the remaining checks and regions.
 - Missing or partial AWS credentials abort execution immediately with exit code `1`.
 
+## Testing
+
+Unit tests use `pytest`, [`moto`](https://docs.getmoto.org/) (`@mock_aws`), and `freezegun` to mock AWS EC2 APIs and snapshot timestamps completely offline without requiring real AWS credentials.
+
+Install dependencies (including the `dev` dependency group) and run the test suite:
+
+```bash
+uv sync
+uv run pytest -v
+```
+
+The test suite in `tests/test_ec2_checks.py` covers:
+
+- **EBS (`check_unattached_ebs`)**: attached vs. unattached volumes and empty accounts.
+- **Elastic IPs (`check_unused_eips`)**: associated vs. unassociated EIPs and empty accounts.
+- **Snapshots (`check_old_snapshots`)**: old vs. recent snapshots, exact `max_age_days` boundary (`<=`), and custom thresholds.
+- **Security Groups (`check_open_sgs`)**: restricted/non-sensitive rules vs. public sensitive ports, port ranges (`0-100` and `3000-6000`), all-traffic rules (`IpProtocol="-1"`), IPv4/IPv6 dual-stack (`0.0.0.0/0` and `::/0`), and public ICMP rules.
+
 ## Project Structure
 
 ```text
 aws-audit/
-├── pyproject.toml                 # Project metadata, dependencies, and CLI entry point
+├── pyproject.toml                 # Project metadata, dependencies, CLI entry point, and pytest config
 ├── uv.lock                        # Locked dependency versions
 ├── README.md                      # Project documentation
-└── src/
-    └── aws_audit/
-        ├── __init__.py
-        ├── cli.py                 # Argument parsing, region/check resolution, and scan runner
-        ├── models.py              # Severity enum and Finding dataclass
-        ├── formatters.py          # Table and JSON output formatters
-        └── checks/
-            ├── __init__.py
-            └── ec2.py             # EC2 checks (EBS, EIP, snapshots, security groups)
+├── src/
+│   └── aws_audit/
+│       ├── __init__.py
+│       ├── cli.py                 # Argument parsing, region/check resolution, and scan runner
+│       ├── models.py              # Severity enum and Finding dataclass
+│       ├── formatters.py          # Table and JSON output formatters
+│       └── checks/
+│           ├── __init__.py
+│           └── ec2.py             # EC2 checks (EBS, EIP, snapshots, security groups)
+└── tests/
+    └── test_ec2_checks.py         # Moto-based unit tests for EC2 checks
 ```
